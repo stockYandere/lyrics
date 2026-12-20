@@ -39,6 +39,33 @@ public class Check {
             "1\r\n01:00:00,000 --> 01:00:03,500\r\na\r\n\r\n");
         try {Lyrics.srt(c,Arrays.asList("a"),0);throw new AssertionError();}catch(IllegalArgumentException ok){tests++;}
         try {Lyrics.srt(c,Arrays.asList("a","b","c","d"),-3000);throw new AssertionError();}catch(IllegalArgumentException ok){tests++;}
+        // Timestamp reader
+        eq(Lyrics.displayTime(83450),"01:23.45");
+        eq(Lyrics.displayTime(1),"00:00.00");
+        eq(Lyrics.displayTime(59999),"00:59.99");
+        eq(Lyrics.displayTime(60000),"01:00.00");
+        eq(Lyrics.displayTime(6000010),"100:00.01");
+        String raw="[00:01.01]첫째\n[00:02.02]둘째";
+        Lyrics.Timing original=new Lyrics.Timing(raw,4000,"첫째\n둘째");
+        eq(original.synced,true);
+        eq(original.modified,false);
+        eq(original.embedded,false);
+        eq(original.copyText("첫째\n둘째"),"첫째\n둘째");
+        Lyrics.Timing edited=new Lyrics.Timing(raw,4000,"수정\n\n둘째");
+        eq(edited.modified,true);
+        eq(edited.synced,true);
+        eq(edited.words,Arrays.asList("수정","둘째"));
+        eq(Lyrics.displayTime(edited.cues.get(1).start),"00:02.02");
+        eq(edited.copyText("수정\n\n둘째"),"수정\n\n둘째");
+        eq(new Lyrics.Timing(raw,0,"수정").synced,false);
+        eq(new Lyrics.Timing("",0,"일반 가사").synced,false);
+        eq(new Lyrics.Timing("",0,"").synced,false);
+        Lyrics.Timing inline=new Lyrics.Timing("",0,"[ar:가수]\n"+raw);
+        eq(inline.embedded,true);
+        eq(inline.synced,true);
+        eq(inline.copyText(raw),"첫째\n둘째");
+        eq(new Lyrics.Timing("",0,raw+"\n시간 없는 가사").synced,false);
+        eq(Lyrics.srt(edited.cues,edited.words,0).contains("00:00:01,010 --> 00:00:02,020\r\n수정"),true);
         System.out.println(tests+" checks passed");
     }
 }

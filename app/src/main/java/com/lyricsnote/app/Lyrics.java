@@ -4,6 +4,42 @@ import java.util.*;
 import java.util.regex.*;
 
 final class Lyrics {
+    static String displayTime(long ms) {
+        long ticks=Math.max(0,ms)/10;
+        return String.format(Locale.ROOT,"%02d:%02d.%02d",ticks/6000,ticks/100%60,ticks%100);
+    }
+
+    // Both the reader and SRT exporter must pair the same text with each cue.
+    static final class Timing {
+        final List<Cue> cues;
+        final List<String> words;
+        final boolean embedded;
+        final boolean synced;
+        final boolean modified;
+
+        Timing(String lrc,long duration,String body) {
+            List<Cue> inline=body.contains("[")?parse(body,0):Collections.emptyList();
+            embedded=!inline.isEmpty() && hasOnlyLrcLines(body);
+            cues=embedded?inline:parse(lrc,duration);
+            List<String> source=nonEmpty(plain(cues));
+            words=embedded?source:nonEmpty(body);
+            synced=!cues.isEmpty() && cues.size()==words.size();
+            modified=synced && !source.equals(words);
+        }
+
+        String copyText(String body) {
+            return embedded?plain(cues):body;
+        }
+    }
+
+    private static final Pattern TAG=Pattern.compile("(?i)\\[(?:ar|al|ti|au|by|offset|re|ve|length|id|tool|la|kana|language|editor):.*\\]");
+    private static boolean hasOnlyLrcLines(String body) {
+        for(String line:nonEmpty(body.replace("\ufeff",""))) {
+            if(!TIME.matcher(line).lookingAt() && !TAG.matcher(line).matches()) return false;
+        }
+        return true;
+    }
+
     private static final Pattern TIME = Pattern.compile("\\[(\\d{1,4}):([0-5]\\d)(?:[.:](\\d{1,3}))?\\]");
     private static final Pattern OFFSET = Pattern.compile("(?i)\\[offset:\\s*([+-]?\\d{1,8})\\]");
     static class Cue {

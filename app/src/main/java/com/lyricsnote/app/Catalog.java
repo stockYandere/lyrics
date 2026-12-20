@@ -36,7 +36,7 @@ final class Catalog {
         c.setInstanceFollowRedirects(false);
         c.setConnectTimeout(6500);
         c.setReadTimeout(9500);
-        c.setRequestProperty("User-Agent","LyricsNote/1.1.0 (https://github.com/stockYandere/lyrics)");
+        c.setRequestProperty("User-Agent","LyricsNote/1.2.0 (https://github.com/stockYandere/lyrics)");
         c.setRequestProperty("Accept","application/json");
         try {
             int code=c.getResponseCode();
